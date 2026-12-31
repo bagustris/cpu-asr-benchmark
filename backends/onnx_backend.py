@@ -7,8 +7,6 @@ Model: nemo-parakeet-tdt-0.6b-v2 (English, non-streaming)
 
 from __future__ import annotations
 
-import os
-
 import numpy as np
 
 from .base import ASRBackend
@@ -28,10 +26,13 @@ class OnnxBackend(ASRBackend):
 
     def load(self) -> None:
         import onnx_asr
+        import onnxruntime as rt
 
-        os.environ["OMP_NUM_THREADS"] = str(self.cpu_threads)
-        os.environ["OMP_WAIT_POLICY"] = "ACTIVE"
-        self._model = onnx_asr.load_model(self.model_name)
+        # ONNX Runtime has its own thread pool and ignores OMP_NUM_THREADS, so
+        # without this the backend uses all cores and its RTF is not comparable.
+        options = rt.SessionOptions()
+        options.intra_op_num_threads = self.cpu_threads
+        self._model = onnx_asr.load_model(self.model_name, sess_options=options)
 
     def transcribe(self, audio: np.ndarray, sample_rate: int = 16000) -> str:
         if audio.size == 0:

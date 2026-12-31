@@ -105,7 +105,10 @@ def load_manifest(path: str) -> List[Tuple[str, str]]:
         sample = f.read(4096)
         f.seek(0)
         delimiter = "\t" if "\t" in sample else ","
-        reader = csv.reader(f, delimiter=delimiter)
+        # Quotes are ordinary text in a TSV (make_manifest_librispeech.py does not
+        # escape them): parsed as CSV quotes, one could swallow the lines after it.
+        quoting = csv.QUOTE_NONE if delimiter == "\t" else csv.QUOTE_MINIMAL
+        reader = csv.reader(f, delimiter=delimiter, quoting=quoting)
         for row in reader:
             if not row or row[0].startswith("#"):
                 continue
