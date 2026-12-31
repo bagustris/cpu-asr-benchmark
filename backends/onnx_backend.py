@@ -7,6 +7,8 @@ Model: nemo-parakeet-tdt-0.6b-v2 (English, non-streaming)
 
 from __future__ import annotations
 
+import os
+
 import numpy as np
 
 from .base import ASRBackend
@@ -32,7 +34,13 @@ class OnnxBackend(ASRBackend):
         # without this the backend uses all cores and its RTF is not comparable.
         options = rt.SessionOptions()
         options.intra_op_num_threads = self.cpu_threads
-        self._model = onnx_asr.load_model(self.model_name, sess_options=options)
+
+        name, path = self.model_name, None
+        if os.path.isdir(name):
+            # The model type is read from config.json in the directory. The name must
+            # contain a "/", or onnx-asr takes it as the name of a known model.
+            name = path = os.path.abspath(name)
+        self._model = onnx_asr.load_model(name, path, sess_options=options)
 
     def transcribe(self, audio: np.ndarray, sample_rate: int = 16000) -> str:
         if audio.size == 0:

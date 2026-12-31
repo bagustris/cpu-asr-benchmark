@@ -279,7 +279,7 @@ def build_parser() -> argparse.ArgumentParser:
     # ONNX backend
     g = p.add_argument_group("onnx backend")
     g.add_argument("--onnx-model", default="nemo-parakeet-tdt-0.6b-v2",
-                   help="onnx-asr model name or local ONNX path")
+                   help="onnx-asr model name or local ONNX directory")
     g.add_argument("--onnx-threads", type=int, default=None)
 
     # Sherpa backend
