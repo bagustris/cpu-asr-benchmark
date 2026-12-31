@@ -289,9 +289,9 @@ def build_parser() -> argparse.ArgumentParser:
     g.add_argument("--sherpa-threads", type=int, default=None)
     g.add_argument("--sherpa-chunk-size", type=float, default=0.1,
                    help="Simulated streaming chunk size in seconds")
-    g.add_argument("--sherpa-model-type", default="online",
-                   choices=["online", "nemo_transducer"],
-                   help="Model type: 'online' for Zipformer streaming, 'nemo_transducer' for NeMo Parakeet offline")
+    g.add_argument("--sherpa-model-type", default="auto",
+                   choices=["auto", "online", "nemo_transducer"],
+                   help="Model type: 'auto' to detect it from the encoder filename, 'online' for Zipformer streaming, 'nemo_transducer' for NeMo Parakeet offline")
 
     # Whisper backend
     g = p.add_argument_group("whisper backend")

@@ -91,7 +91,7 @@ python benchmark.py --manifest data/test-clean.tsv \
 python benchmark.py --manifest data/test-clean.tsv \
     --backends sherpa \
     --sherpa-model-dir /path/to/sherpa-onnx-model \
-    --sherpa-model-type model-type-name
+    --sherpa-model-type online   # or nemo_transducer; default: auto
 
 # Save full results to JSON
 python benchmark.py --manifest data/test-clean.tsv \
