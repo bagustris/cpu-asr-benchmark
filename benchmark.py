@@ -205,6 +205,10 @@ def run_backend(
                 flush=True,
             )
 
+    if not results:
+        # Would be reported as WER 0.00%
+        sys.exit("Error: none of the audio files could be loaded, see SKIP above")
+
     agg = AggregateMetrics.from_results(results)
     print(f"\n  ── Aggregate ({backend.name}) ──")
     print(f"  Utterances : {agg.n_utterances}")
