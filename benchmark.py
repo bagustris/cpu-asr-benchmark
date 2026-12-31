@@ -105,7 +105,10 @@ def load_manifest(path: str) -> List[Tuple[str, str]]:
         sample = f.read(4096)
         f.seek(0)
         delimiter = "\t" if "\t" in sample else ","
-        reader = csv.reader(f, delimiter=delimiter)
+        # Quotes are ordinary text in a TSV (make_manifest_librispeech.py does not
+        # escape them): parsed as CSV quotes, one could swallow the lines after it.
+        quoting = csv.QUOTE_NONE if delimiter == "\t" else csv.QUOTE_MINIMAL
+        reader = csv.reader(f, delimiter=delimiter, quoting=quoting)
         for row in reader:
             if not row or row[0].startswith("#"):
                 continue
@@ -202,6 +205,10 @@ def run_backend(
                 flush=True,
             )
 
+    if not results:
+        # Would be reported as WER 0.00%
+        sys.exit("Error: none of the audio files could be loaded, see SKIP above")
+
     agg = AggregateMetrics.from_results(results)
     print(f"\n  ── Aggregate ({backend.name}) ──")
     print(f"  Utterances : {agg.n_utterances}")
@@ -272,7 +279,7 @@ def build_parser() -> argparse.ArgumentParser:
     # ONNX backend
     g = p.add_argument_group("onnx backend")
     g.add_argument("--onnx-model", default="nemo-parakeet-tdt-0.6b-v2",
-                   help="onnx-asr model name or local ONNX path")
+                   help="onnx-asr model name or local ONNX directory")
     g.add_argument("--onnx-threads", type=int, default=None)
 
     # Sherpa backend
@@ -282,9 +289,9 @@ def build_parser() -> argparse.ArgumentParser:
     g.add_argument("--sherpa-threads", type=int, default=None)
     g.add_argument("--sherpa-chunk-size", type=float, default=0.1,
                    help="Simulated streaming chunk size in seconds")
-    g.add_argument("--sherpa-model-type", default="online",
-                   choices=["online", "nemo_transducer"],
-                   help="Model type: 'online' for Zipformer streaming, 'nemo_transducer' for NeMo Parakeet offline")
+    g.add_argument("--sherpa-model-type", default="auto",
+                   choices=["auto", "online", "nemo_transducer"],
+                   help="Model type: 'auto' to detect it from the encoder filename, 'online' for Zipformer streaming, 'nemo_transducer' for NeMo Parakeet offline")
 
     # Whisper backend
     g = p.add_argument_group("whisper backend")
@@ -301,6 +308,12 @@ def build_parser() -> argparse.ArgumentParser:
 def main() -> None:
     parser = build_parser()
     args = parser.parse_args()
+
+    if "whisper" in args.backends and args.sample_rate != 16000:
+        parser.error("the whisper backend needs --sample-rate 16000")
+    if args.output:
+        # Now, not after hours of benchmarking
+        Path(args.output).parent.mkdir(parents=True, exist_ok=True)
 
     # Load records
     if args.manifest:

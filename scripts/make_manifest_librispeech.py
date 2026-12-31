@@ -23,7 +23,8 @@ def build_parser() -> argparse.ArgumentParser:
 
 def main() -> None:
     args = build_parser().parse_args()
-    data_dir = Path(args.data_dir)
+    # Absolute, because benchmark.py resolves relative paths from the manifest's folder
+    data_dir = Path(args.data_dir).resolve()
     output = Path(args.output)
     output.parent.mkdir(parents=True, exist_ok=True)
 

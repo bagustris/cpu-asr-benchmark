@@ -5,7 +5,7 @@ CPU-only ASR backends on your own test data.
 
 | Backend | Library | Model |
 |---------|---------|-------|
-| [onnx](https://github.com/bagustris/live-asr-onnx) | [onnx-asr](https://github.com/yeyupiaoling/ONNX-ASR) + ONNX Runtime | NeMo Parakeet TDT 0.6B v2 |
+| [onnx](https://github.com/bagustris/live-asr-onnx) | [onnx-asr](https://github.com/istupakov/onnx-asr) + ONNX Runtime | NeMo Parakeet TDT 0.6B v2 |
 | [sherpa](https://github.com/bagustris/live-asr-sherpa) | [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx) | Zipformer streaming transducer (EN, 2023-06-26), Parakeet TDT V2 EN |
 | [whisper](https://github.com/bagustris/live-asr-whisper) | [faster-whisper](https://github.com/guillaumekln/faster-whisper) (CTranslate2, int8) | Whisper small (or any size) |
 
@@ -44,7 +44,7 @@ pip install editdistance soundfile numpy
 
 ```bash
 # ONNX backend
-pip install onnx-asr onnxruntime
+pip install "onnx-asr[cpu,hub]"
 
 # Sherpa-ONNX backend
 pip install sherpa-onnx
@@ -91,7 +91,7 @@ python benchmark.py --manifest data/test-clean.tsv \
 python benchmark.py --manifest data/test-clean.tsv \
     --backends sherpa \
     --sherpa-model-dir /path/to/sherpa-onnx-model \
-    --sherpa-model-type model-type-name
+    --sherpa-model-type online   # or nemo_transducer; default: auto
 
 # Save full results to JSON
 python benchmark.py --manifest data/test-clean.tsv \

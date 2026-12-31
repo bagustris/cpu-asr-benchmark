@@ -2,10 +2,13 @@
 Sherpa-ONNX backend.
 
 Supports two model types:
-  - "online"  (default): streaming Zipformer transducer via OnlineRecognizer.
+  - "online": streaming Zipformer transducer via OnlineRecognizer.
     Simulates streaming by feeding fixed-size chunks; matches live-asr-sherpa.
   - "nemo_transducer": offline NeMo Parakeet TDT via OfflineRecognizer.
     Passes full audio at once; use with --sherpa-model-type nemo_transducer.
+
+The default, "auto", chooses by the encoder filename. That is a guess: a streaming
+Zipformer without "-chunk-" in its filename needs --sherpa-model-type online.
 """
 
 from __future__ import annotations
@@ -26,7 +29,7 @@ class SherpaBackend(ASRBackend):
         num_threads: int = 4,
         sample_rate: int = 16000,
         chunk_size: float = 0.1,  # seconds per simulated chunk (online only)
-        model_type: str = "online",  # "online" or "nemo_transducer"
+        model_type: str = "auto",  # "auto", "online" or "nemo_transducer"
     ) -> None:
         self.model_dir = Path(model_dir)
         self.num_threads = num_threads
@@ -46,7 +49,7 @@ class SherpaBackend(ASRBackend):
     def _is_nemo_transducer(self) -> bool:
         """Return True if the model dir looks like an offline NeMo transducer.
 
-        Online zipformer encoders always have '-chunk-' in the filename
+        Online zipformer encoders usually have '-chunk-' in the filename
         (e.g. encoder-epoch-99-avg-1-chunk-16-left-128.onnx).  NeMo parakeet
         encoders use a simple name like encoder.onnx / encoder.int8.onnx.
         """
@@ -56,13 +59,10 @@ class SherpaBackend(ASRBackend):
     def load(self) -> None:
         import sherpa_onnx
 
-        # Auto-detect NeMo transducer when model_type was left at the default
-        # "online" but the encoder file doesn't carry the zipformer chunk suffix.
-        effective_type = self.model_type
-        if effective_type == "online" and self._is_nemo_transducer():
-            effective_type = "nemo_transducer"
+        if self.model_type == "auto":
+            self.model_type = "nemo_transducer" if self._is_nemo_transducer() else "online"
 
-        if effective_type == "nemo_transducer":
+        if self.model_type == "nemo_transducer":
             self._recognizer = sherpa_onnx.OfflineRecognizer.from_transducer(
                 tokens=self._find("tokens.txt"),
                 encoder=self._find("encoder*.onnx"),
@@ -74,7 +74,6 @@ class SherpaBackend(ASRBackend):
                 decoding_method="greedy_search",
                 model_type="nemo_transducer",
             )
-            self.model_type = "nemo_transducer"  # keep transcribe() in sync
         else:
             self._recognizer = sherpa_onnx.OnlineRecognizer.from_transducer(
                 tokens=self._find("tokens.txt"),
