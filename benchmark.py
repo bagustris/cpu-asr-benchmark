@@ -309,6 +309,12 @@ def main() -> None:
     parser = build_parser()
     args = parser.parse_args()
 
+    if "whisper" in args.backends and args.sample_rate != 16000:
+        parser.error("the whisper backend needs --sample-rate 16000")
+    if args.output:
+        # Now, not after hours of benchmarking
+        Path(args.output).parent.mkdir(parents=True, exist_ok=True)
+
     # Load records
     if args.manifest:
         records = load_manifest(args.manifest)
